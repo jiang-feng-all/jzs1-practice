@@ -128,6 +128,7 @@
  .analysis .title{font-weight:700;margin-bottom:6px}
  .analysis .ansline{margin-top:6px;font-weight:600}
  .analysis .page-tip{margin-top:6px;font-size:13px;color:var(--brand);font-weight:600}
+ .analysis .k-tip{margin-top:4px;font-size:13px;color:var(--text-2)}
   .actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 
   .qlist{display:flex;flex-direction:column;gap:10px}
@@ -570,8 +571,10 @@
       if(answered){
         a.classList.add('show', p.correct?'ok':'err');
         const ansTxt = isMulti(q) ? q.answer.map(i=>String.fromCharCode(65+i)).join('') : String.fromCharCode(65+q.answer);
+        const kPoint = q.chapter ? String(q.chapter).replace(/（20\d+）|\(20\d+\)/g,'').trim() : '';
         a.innerHTML = `<div class="title">${p.correct?'✓ 回答正确':'✗ 回答错误'}</div>`+
           `<div class="ansline">正确答案：${ansTxt}</div>`+
+          (kPoint?`<div class="k-tip">知识点：${esc(kPoint)}</div>`:'')+
           (q.page?`<div class="page-tip">教材2026版 P${Number(q.page)} 页</div>`:'');
       }
     }
