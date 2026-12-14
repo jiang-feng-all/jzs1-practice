@@ -162,6 +162,13 @@
     <span class="badge" id="dataBadge">魔考真题 4176 · 图片已本地化</span>
   </header>
 
+  <div class="tabs">
+    <button data-tab="practice" class="active">真题练习</button>
+    <button data-tab="bank">题库浏览</button>
+    <button data-tab="import">导入数据</button>
+  </div>
+
+  <section class="panel active" id="panel-practice">
   <div class="notice" id="notice">
      <span>✅</span>
      <div>
@@ -170,6 +177,10 @@
        凭证仅用于本次导出，未写入任何文件；建议修改魔考大师密码以确保安全。
      </div>
    </div>
+
+    <div class="subjects" id="subjects"></div>
+
+    <div class="stats">
       <div class="stat"><div class="n" id="stCorrect" style="color:var(--ok)">0</div><div class="l">正确</div></div>
       <div class="stat"><div class="n" id="stWrong" style="color:var(--err)">0</div><div class="l">错误</div></div>
       <div class="stat"><div class="n" id="stRate">0%</div><div class="l">正确率</div></div>
