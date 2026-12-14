@@ -1,0 +1,11 @@
+{
+  "appId": "com.jzs1.practice",
+  "appName": "一建真题练习",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http"
+  },
+  "plugins": {
+    "LocalNotifications": {}
+  }
+}
