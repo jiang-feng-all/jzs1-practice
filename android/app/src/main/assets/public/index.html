@@ -182,10 +182,11 @@
   </div>
 
   <section class="panel active" id="panel-practice">
-  <div class="notice" id="notice">
-     <span>✅</span>
-     <div>
-       <b>已载入魔考大师真题 4170 道（2004—2026），通过你的账号从官方服务器导出。</b>
+    <div class="notice" id="notice">
+       <span>✅</span>
+       <span class="x" id="noticeX" title="关闭">×</span>
+       <div>
+         <b>已载入魔考大师真题 4176 道（2004—2026），通过你的账号从官方服务器导出。</b>
        法规 1413 · 项目管理 558 · 工程经济 1230 · 市政实务 975（含案例 445）。解析含魔考独有教材页码标注。207 道含图题配图已下载到本地 images/ 目录，离线可看，点击可放大。
        凭证仅用于本次导出，未写入任何文件；建议修改魔考大师密码以确保安全。
      </div>
@@ -193,11 +194,12 @@
 
     <div class="subjects" id="subjects"></div>
 
-    <div class="stats">
-      <div class="stat"><div class="n" id="stCorrect" style="color:var(--ok)">0</div><div class="l">正确</div></div>
-      <div class="stat"><div class="n" id="stWrong" style="color:var(--err)">0</div><div class="l">错误</div></div>
-      <div class="stat"><div class="n" id="stRate">0%</div><div class="l">正确率</div></div>
-    </div>
+     <div class="stats">
+       <div class="stat"><div class="n" id="stTotal">0</div><div class="l">已答</div></div>
+       <div class="stat"><div class="n" id="stCorrect" style="color:var(--ok)">0</div><div class="l">正确</div></div>
+       <div class="stat"><div class="n" id="stWrong" style="color:var(--err)">0</div><div class="l">错误</div></div>
+       <div class="stat"><div class="n" id="stRate">0%</div><div class="l">正确率</div></div>
+     </div>
     <div class="toolbar">
       <select id="modeFilter">
         <option value="sequential">顺序练习</option>
@@ -401,12 +403,20 @@
   function load(){
     try{
       const q = localStorage.getItem(LS_Q), p = localStorage.getItem(LS_P), s = localStorage.getItem(LS_S);
-      if(q) questions = JSON.parse(q); else { questions = normalize(REAL); }
+      if(q){
+        const cached = JSON.parse(q);
+        // 兼容旧版本缓存：subject 统一归一化（旧数据可能存的是"法规""经济"等简称），
+        // 否则与科目按钮传来的全称严格匹配失败，buildQueue 筛不出任何题目。
+        if(Array.isArray(cached)) questions = cached.map(x=>Object.assign({},x,{subject:canonSubject(x.subject)}));
+        else questions = normalize(REAL);
+      } else { questions = normalize(REAL); }
       if(p) progress = JSON.parse(p);
       const n = localStorage.getItem(LS_N); if(n) notes = JSON.parse(n);
-      if(s) activeSubject = s;
+      if(s) activeSubject = canonSubject(s)==='未分类' && s!=='all' ? 'all' : (s==='all'?'all':canonSubject(s));
       if(!questions.length) questions = normalize(REAL);
-    }catch(e){ questions = normalize(REAL); }
+      // 缓存科目若与题库无交集则回退全部，避免进入空队列
+      if(activeSubject!=='all' && !questions.some(x=>x.subject===activeSubject)) activeSubject='all';
+    }catch(e){ questions = normalize(REAL); activeSubject='all'; }
   }
 
   function isMulti(q){ return Array.isArray(q.answer); }
@@ -634,6 +644,9 @@
     $('dataBadge').textContent=label; toast(`已载入 ${questions.length} 道题`);
   }
 
+  // 先加载并渲染题目，确保即使后续某个事件绑定异常也不影响题目显示
+  load(); renderSubjects(); renderYears(); buildQueue(); renderQuestion();
+
     document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
     document.querySelectorAll('#headerSubjects button, #bankSubjects button').forEach(b=>b.addEventListener('click',()=>setSubject(b.dataset.s)));
     $('submitBtn').addEventListener('click',submit);
@@ -721,7 +734,6 @@
     out.push(cur); return out;
   }
 
-  load(); renderSubjects(); renderYears(); buildQueue(); renderQuestion();
 })();
 </script>
 </body>
