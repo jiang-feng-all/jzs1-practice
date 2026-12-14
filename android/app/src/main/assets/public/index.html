@@ -128,7 +128,8 @@
  .analysis .title{font-weight:700;margin-bottom:6px}
  .analysis .ansline{margin-top:6px;font-weight:600}
  .analysis .page-tip{margin-top:6px;font-size:13px;color:var(--brand);font-weight:600}
- .analysis .k-tip{margin-top:4px;font-size:13px;color:var(--text-2)}
+ .analysis .k-tip{margin-top:12px;padding:10px 12px;font-size:14px;color:var(--text);background:var(--brand-soft);border-radius:8px;border-left:3px solid var(--brand)}
+ .analysis .k-tip .k-label{font-weight:700;color:var(--brand);margin-right:6px}
   .actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 
   .qlist{display:flex;flex-direction:column;gap:10px}
@@ -574,8 +575,8 @@
         const kPoint = q.chapter ? String(q.chapter).replace(/（20\d+）|\(20\d+\)/g,'').trim() : '';
         a.innerHTML = `<div class="title">${p.correct?'✓ 回答正确':'✗ 回答错误'}</div>`+
           `<div class="ansline">正确答案：${ansTxt}</div>`+
-          (kPoint?`<div class="k-tip">知识点：${esc(kPoint)}</div>`:'')+
-          (q.page?`<div class="page-tip">教材2026版 P${Number(q.page)} 页</div>`:'');
+          (q.page?`<div class="page-tip">教材2026版 P${Number(q.page)} 页</div>`:'')+
+          (kPoint?`<div class="k-tip"><span class="k-label">知识点</span>${esc(kPoint)}</div>`:'');
       }
     }
     renderStats();
