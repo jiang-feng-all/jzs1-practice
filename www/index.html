@@ -58,10 +58,10 @@
   .panel.active{display:block}
   .card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:14px}
 
-  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
-  .stat{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:13px 8px;text-align:center}
-  .stat .n{font-size:21px;font-weight:700;color:var(--brand)}
-  .stat .l{font-size:12px;color:var(--text-2);margin-top:2px}
+ .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+ .stat{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:6px 4px;text-align:center}
+ .stat .n{font-size:15px;font-weight:700;color:var(--brand);line-height:1.15}
+ .stat .l{font-size:10px;color:var(--text-2);margin-top:1px}
 
   .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
   .toolbar select,.toolbar input,.field input,.field textarea{
@@ -125,8 +125,9 @@
   .analysis.show{display:block}
   .analysis.ok{background:var(--ok-soft);color:#065f46}
   .analysis.err{background:var(--err-soft);color:#991b1b}
-  .analysis .title{font-weight:700;margin-bottom:6px}
-  .analysis .ansline{margin-top:6px;font-weight:600}
+ .analysis .title{font-weight:700;margin-bottom:6px}
+ .analysis .ansline{margin-top:6px;font-weight:600}
+ .analysis .page-tip{margin-top:6px;font-size:13px;color:var(--brand);font-weight:600}
   .actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 
   .qlist{display:flex;flex-direction:column;gap:10px}
@@ -152,7 +153,7 @@
   .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
 
   @media(max-width:700px){.subjects{grid-template-columns:repeat(2,1fr)}}
-  @media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}.wrap{padding:16px 12px 40px}}
+  @media(max-width:560px){.wrap{padding:16px 12px 40px}}
 </style>
 </head>
 <body>
@@ -164,15 +165,14 @@
       <div>
         <h1>一级建造师 · 真题练习</h1>
         <div class="subsubj" id="headerSubjects">
-          <button data-s="all" class="active">全部</button>
-          <button data-s="建设工程法规及相关知识">法规</button>
+          <button data-s="建设工程法规及相关知识" class="active">法规</button>
           <button data-s="建设工程项目管理">管理</button>
           <button data-s="建设工程经济">经济</button>
           <button data-s="市政公用工程管理与实务">市政实务</button>
         </div>
       </div>
     </div>
-    <span class="badge" id="dataBadge">魔考真题 4176 · 图片已本地化</span>
+    <span class="badge" id="dataBadge">真题 4176 · 图片已本地化</span>
   </header>
 
   <div class="tabs">
@@ -182,16 +182,6 @@
   </div>
 
   <section class="panel active" id="panel-practice">
-    <div class="notice" id="notice">
-       <span>✅</span>
-       <span class="x" id="noticeX" title="关闭">×</span>
-       <div>
-         <b>已载入魔考大师真题 4176 道（2004—2026），通过你的账号从官方服务器导出。</b>
-       法规 1413 · 项目管理 558 · 工程经济 1230 · 市政实务 975（含案例 445）。解析含魔考独有教材页码标注。207 道含图题配图已下载到本地 images/ 目录，离线可看，点击可放大。
-       凭证仅用于本次导出，未写入任何文件；建议修改魔考大师密码以确保安全。
-     </div>
-   </div>
-
     <div class="subjects" id="subjects"></div>
 
      <div class="stats">
@@ -240,8 +230,7 @@
     <!-- 题库 -->
     <section class="panel" id="panel-bank">
       <div class="subsubj" id="bankSubjects" style="margin:0 0 12px">
-        <button data-s="all" class="active">全部</button>
-        <button data-s="建设工程法规及相关知识">法规</button>
+        <button data-s="建设工程法规及相关知识" class="active">法规</button>
         <button data-s="建设工程项目管理">管理</button>
         <button data-s="建设工程经济">经济</button>
         <button data-s="市政公用工程管理与实务">市政实务</button>
@@ -330,7 +319,7 @@
 
   let questions = [], progress = {}, notes = {}, queue = [], cursor = 0, answered = false;
   let noteOpen = false, noteCurrentId = null;
-  let activeSubject = 'all';
+  let activeSubject = SUBJECTS[0].name;
   const $ = id => document.getElementById(id);
 
   function toast(msg){
@@ -343,6 +332,21 @@
     const escaped = esc(s);
     return escaped.replace(/\[图:([^\]]+)\]/g, (m,src)=>
       '<img class="qimg" src="'+esc(src)+'" alt="题目配图" loading="lazy" onclick="window.open(this.src)">');
+  }
+  // 去掉解析文本里的"【教材】【魔考】...版P..."来源标记（含控制字符），仅保留解析正文
+  function cleanAnalysis(s){
+    const a = String(s==null?'':s);
+    const parts = [];
+    let pos = 0;
+    while(true){
+      const i = a.indexOf('【教材】', pos);
+      if(i < 0){ parts.push(a.slice(pos)); break; }
+      parts.push(a.slice(pos, i));           // 保留标记前的正文
+      const j = a.indexOf('【教材】', i+4);   // 跳到下一个标记段
+      if(j < 0) break;
+      pos = j;
+    }
+    return parts.join('').replace(/\u0001/g,'').trim();
   }
   function canonSubject(name){
     const s = String(name||'').trim();
@@ -412,11 +416,11 @@
       } else { questions = normalize(REAL); }
       if(p) progress = JSON.parse(p);
       const n = localStorage.getItem(LS_N); if(n) notes = JSON.parse(n);
-      if(s) activeSubject = canonSubject(s)==='未分类' && s!=='all' ? 'all' : (s==='all'?'all':canonSubject(s));
+      if(s && s!=='all'){ const c=canonSubject(s); if(c!=='未分类') activeSubject=c; }
       if(!questions.length) questions = normalize(REAL);
-      // 缓存科目若与题库无交集则回退全部，避免进入空队列
-      if(activeSubject!=='all' && !questions.some(x=>x.subject===activeSubject)) activeSubject='all';
-    }catch(e){ questions = normalize(REAL); activeSubject='all'; }
+      // 缓存科目无效或与题库无交集则回退到默认科目（法规），避免进入空队列
+      if(!questions.some(x=>x.subject===activeSubject)) activeSubject=SUBJECTS[0].name;
+    }catch(e){ questions = normalize(REAL); activeSubject=SUBJECTS[0].name; }
   }
 
   function isMulti(q){ return Array.isArray(q.answer); }
@@ -433,9 +437,7 @@
   function renderSubjects(){
     const counts = {};
     questions.forEach(q=>{ counts[q.subject] = (counts[q.subject]||0)+1; });
-    let html = `<div class="subject ${activeSubject==='all'?'active':''}" data-s="all">
-      <div class="s-name">全部科目</div><div class="s-desc">四科合并练习</div>
-      <div class="s-count">${questions.length} 题</div></div>`;
+    let html = '';
     SUBJECTS.forEach(s=>{
       html += `<div class="subject ${activeSubject===s.name?'active':''}" data-s="${esc(s.name)}">
         <div class="s-name">${esc(s.short)}</div><div class="s-desc">${esc(s.desc)}</div>
@@ -520,7 +522,7 @@
       (q.chapter?`<span class="tag chapter-tag">${esc(q.chapter.replace(/（20\d+）|\(20\d+\)/g,'').replace(/^第(\d+)章\s*/,'$1章 '))}</span>`:'')+
       `<span class="tag${isNewYear(q.year)?' year-new':''}">${esc(q.year)}</span>`+
       `<span class="tag">${esc(q.type)}</span>`+
-      (q.page?`<span class="tag">教材P${q.page}</span>`:'')+
+      (q.page?`<span class="tag">教材2026版 P${Number(q.page)}</span>`:'')+
       (q.demo?'<span class="tag demo">示例</span>':'')+
       `<span class="tag">第 ${cursor+1} / ${queue.length} 题</span>`;
     $('qText').innerHTML = fmt((cursor+1)+'. '+q.question);
@@ -530,7 +532,8 @@
       $('essayDraft').value = p.draft || '';
       $('essayDraft').disabled = !!p.graded;
       $('refAnswer').style.display = p.graded ? 'block' : 'none';
-      $('refAnswer').innerHTML = '<div class="h">参考答案</div>'+fmt(q.answer)+(q.analysis?'\n\n【解析】'+fmt(q.analysis):'');
+      const refAnalysis = cleanAnalysis(q.analysis);
+      $('refAnswer').innerHTML = '<div class="h">参考答案</div>'+fmt(q.answer)+(q.page?'\n\n'+'教材2026版 P'+Number(q.page)+' 页':'')+(refAnalysis?'\n\n【解析】'+fmt(refAnalysis):'');
       $('selfGrade').style.display = p.graded ? 'none' : 'flex';
       $('submitBtn').style.display = p.graded ? 'none' : 'inline-block';
       $('nextBtn').style.display = p.graded ? 'inline-block' : 'none';
@@ -569,7 +572,7 @@
         const ansTxt = isMulti(q) ? q.answer.map(i=>String.fromCharCode(65+i)).join('') : String.fromCharCode(65+q.answer);
         a.innerHTML = `<div class="title">${p.correct?'✓ 回答正确':'✗ 回答错误'}</div>`+
           `<div class="ansline">正确答案：${ansTxt}</div>`+
-          (q.analysis?`<div style="margin-top:6px;white-space:pre-wrap">${fmt(q.analysis)}</div>`:'');
+          (q.page?`<div class="page-tip">教材2026版 P${Number(q.page)} 页</div>`:'');
       }
     }
     renderStats();
@@ -669,7 +672,6 @@
   $('modeFilter').addEventListener('change',()=>{buildQueue();renderQuestion();});
   $('yearFilter').addEventListener('change',()=>{buildQueue();renderQuestion();});
   $('searchInput').addEventListener('input',renderBank);
-  $('noticeX').addEventListener('click',()=>$('notice').style.display='none');
   $('resetProgress').addEventListener('click',()=>{
     if(!confirm('确定重置当前科目的答题进度？')) return;
     const keep = questions.map((q,i)=>({q,i}))
@@ -680,7 +682,7 @@
   });
   $('loadDemoBtn').addEventListener('click',()=>{
     if(!confirm('将覆盖当前题库，确定恢复示例数据？')) return;
-    applyData(REAL,'2023真题'); $('notice').style.display='none';
+    applyData(REAL,'2023真题');
   });
   $('clearBtn').addEventListener('click',()=>{
     if(!confirm('确定清空整个题库和全部笔记？此操作不可恢复。')) return;
@@ -690,7 +692,7 @@
   $('loadJsonBtn').addEventListener('click',()=>{
     const txt=$('jsonInput').value.trim();
     if(!txt){ toast('请先粘贴 JSON 数据'); return; }
-    try{ applyData(JSON.parse(txt),'自定义题库'); $('notice').style.display='none'; }
+    try{ applyData(JSON.parse(txt),'自定义题库'); }
     catch(e){ toast('JSON 解析失败：'+e.message); }
   });
   $('fileInput').addEventListener('change',e=>{
@@ -700,7 +702,7 @@
       try{
         const txt=ev.target.result;
         const data = f.name.toLowerCase().endsWith('.csv') ? parseCSV(txt) : JSON.parse(txt);
-        applyData(data,f.name); $('notice').style.display='none';
+        applyData(data,f.name);
       }catch(err){ toast('解析失败：'+err.message); }
     };
     r.readAsText(f,'UTF-8');
