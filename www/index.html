@@ -692,7 +692,23 @@
     save(); renderQuestion(); toast('进度已重置');
   });
   $('clearBankBtn').addEventListener('click',()=>{
-    if(!confirm('确定清空本机保存的题库、答题进度和笔记，恢复 APP 内置题库？此操作不可恢复。')) return;
+    const msg = [
+      '确定清空本地数据吗？',
+      '',
+      '【清除范围】',
+      '· 本机保存的全部答题进度与错题记录（真题 + 习题集）',
+      '· 本机保存的全部做题笔记',
+      '· 本机缓存的题库数据与科目设置',
+      '',
+      '【恢复范围】',
+      '· 内置真题题库 4127 题',
+      '· 内置习题集题库 3338 题',
+      '· 所有题目恢复为未作答状态',
+      '',
+      '说明：只清除本机数据，APP 内置题库不会被删除。',
+      '此操作不可恢复，请确认继续。'
+    ].join('\n');
+    if(!confirm(msg)) return;
     [LS_Q,LS_P,LS_S,LS_N].forEach(k=>{ try{ localStorage.removeItem(k); localStorage.removeItem(k+'_xiti'); }catch(e){} });
     progress={}; notes={}; noteCurrentId=null;
     load(); renderSubjects(); renderYears(); buildQueue(); renderQuestion(); renderBank(); renderStats();
