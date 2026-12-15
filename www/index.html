@@ -190,7 +190,6 @@
   <div class="tabs">
     <button data-tab="practice" class="active">真题练习</button>
     <button data-tab="bank">题库浏览</button>
-    <button data-tab="import">导入数据</button>
   </div>
 
   <section class="panel active" id="panel-practice">
@@ -210,6 +209,7 @@
       </select>
       <select id="yearFilter"><option value="all">全部年份</option></select>
       <button class="btn ghost" id="resetProgress">重置本科进度</button>
+      <button class="btn ghost" id="clearBankBtn" style="color:var(--err)">清空本地数据</button>
     </div>
     <div class="card" id="questionCard">
       <div class="qmeta" id="qMeta"></div>
@@ -254,39 +254,7 @@
       <div class="qlist" id="qList"></div>
     </section>
 
-  <!-- 导入 -->
-  <section class="panel" id="panel-import">
-    <div class="card">
-      <div class="field">
-        <label>方式一：选择 JSON / CSV 文件</label>
-        <input type="file" id="fileInput" accept=".json,.csv,.txt">
-        <div class="hint">支持 .json、.csv 文本文件，按下方字段导入。</div>
-      </div>
-      <div class="field">
-        <label>方式二：粘贴 JSON 数据</label>
-        <textarea class="schema" id="jsonInput" placeholder='[{"subject":"建设工程法规及相关知识","year":"2023","type":"单选题","question":"题干…","options":["A","B","C","D"],"answer":0,"analysis":"解析…"}]'></textarea>
-        <div class="hint">
-          客观题字段：<code>subject</code> 科目、<code>year</code> 年份、<code>type</code> 题型、
-          <code>question</code> 题干、<code>options</code> 选项数组、<code>answer</code> 正确项（0-based 或 A/B/C/D）、<code>analysis</code> 解析。<br>
-          案例题：<code>type</code> 填「案例题」，<code>options</code> 留空，<code>answer</code> 填参考答案文本。
-        </div>
-      </div>
-      <div class="actions" style="justify-content:flex-start">
-        <button class="btn primary" id="loadJsonBtn">载入数据</button>
-        <button class="btn ghost" id="loadDemoBtn">恢复内置真题</button>
-        <button class="btn ghost" id="clearBtn" style="color:var(--err)">清空题库</button>
-      </div>
-    </div>
-    <div class="card">
-      <div style="font-size:13px;font-weight:700;margin-bottom:8px">科目名称对照（导入时 subject 请用全称或简称）</div>
-      <div style="font-size:12px;color:var(--text-2);line-height:1.9">
-        建设工程法规及相关知识（法律法规）<br>
-        建设工程项目管理（项目管理）<br>
-        建设工程经济（工程经济）<br>
-        市政公用工程管理与实务（市政工程 / 市政实务）
-      </div>
-    </div>
-  </section>
+
 
 </div>
 
@@ -723,32 +691,12 @@
     progress = Object.fromEntries(Object.entries(progress).filter(([k])=>keep.includes(k)));
     save(); renderQuestion(); toast('进度已重置');
   });
-  $('loadDemoBtn').addEventListener('click',()=>{
-    if(!confirm('将覆盖当前题库，确定恢复示例数据？')) return;
-    applyData(REAL,'2023真题');
-  });
-  $('clearBtn').addEventListener('click',()=>{
-    if(!confirm('确定清空整个题库和全部笔记？此操作不可恢复。')) return;
-    questions=[]; progress={}; notes={}; noteCurrentId=null; save(); renderSubjects(); renderYears(); buildQueue(); renderQuestion();
-    $('dataBadge').textContent='空题库'; toast('题库与笔记已清空');
-  });
-  $('loadJsonBtn').addEventListener('click',()=>{
-    const txt=$('jsonInput').value.trim();
-    if(!txt){ toast('请先粘贴 JSON 数据'); return; }
-    try{ applyData(JSON.parse(txt),'自定义题库'); }
-    catch(e){ toast('JSON 解析失败：'+e.message); }
-  });
-  $('fileInput').addEventListener('change',e=>{
-    const f=e.target.files[0]; if(!f) return;
-    const r=new FileReader();
-    r.onload=ev=>{
-      try{
-        const txt=ev.target.result;
-        const data = f.name.toLowerCase().endsWith('.csv') ? parseCSV(txt) : JSON.parse(txt);
-        applyData(data,f.name);
-      }catch(err){ toast('解析失败：'+err.message); }
-    };
-    r.readAsText(f,'UTF-8');
+  $('clearBankBtn').addEventListener('click',()=>{
+    if(!confirm('确定清空本机保存的题库、答题进度和笔记，恢复 APP 内置题库？此操作不可恢复。')) return;
+    [LS_Q,LS_P,LS_S,LS_N].forEach(k=>{ try{ localStorage.removeItem(k); localStorage.removeItem(k+'_xiti'); }catch(e){} });
+    progress={}; notes={}; noteCurrentId=null;
+    load(); renderSubjects(); renderYears(); buildQueue(); renderQuestion(); renderBank(); renderStats();
+    toast('已清空本地数据，恢复内置题库');
   });
 
   function parseCSV(txt){
