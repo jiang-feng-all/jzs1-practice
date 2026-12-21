@@ -200,6 +200,12 @@
   .analysis .ansline{margin-top:3px}
   .analysis .page-tip{margin-top:3px}
   .analysis .k-tip{margin-top:6px;padding:6px 10px;font-size:13px}
+  /* === 答题提示合并为一行 === */
+  .analysis{padding:8px 10px;margin-bottom:8px;font-size:13px}
+  .analysis .ansline{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;margin:0;font-weight:400;line-height:1.5}
+  .analysis .ansline .r{font-weight:700}
+  .analysis .ansline .sep{opacity:.45}
+  .analysis .ansline .k{color:var(--brand)}
   @media(max-width:560px){.wrap{padding:10px 10px 36px}}
   @media(max-width:700px){.subjects{grid-template-columns:repeat(2,1fr)}}
   @media(max-width:560px){.wrap{padding:16px 12px 40px}}
@@ -647,10 +653,12 @@
         a.classList.add('show', p.correct?'ok':'err');
         const ansTxt = isMulti(q) ? q.answer.map(i=>String.fromCharCode(65+i)).join('') : String.fromCharCode(65+q.answer);
         const kPoint = q.chapter ? String(q.chapter).replace(/（20\d+）|\(20\d+\)/g,'').trim() : '';
-        a.innerHTML = `<div class="title">${p.correct?'✓ 回答正确':'✗ 回答错误'}</div>`+
-          `<div class="ansline">正确答案：${ansTxt}</div>`+
-          (q.page?`<div class="page-tip">教材2026版 P${Number(q.page)} 页</div>`:'')+
-          (kPoint?`<div class="k-tip"><span class="k-label">知识点</span>${esc(kPoint)}</div>`:'');
+        a.innerHTML = `<div class="ansline">`+
+          `<b class="r">${p.correct?'✓ 正确':'✗ 错误'}</b>`+
+          `<span class="sep">·</span><span>答案 ${ansTxt}</span>`+
+          (q.page?`<span class="sep">·</span><span>P${Number(q.page)}页</span>`:'')+
+          (kPoint?`<span class="sep">·</span><span class="k">${esc(kPoint)}</span>`:'')+
+          `</div>`;
       }
     }
     renderStats();
