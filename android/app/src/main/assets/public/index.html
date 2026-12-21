@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>一级建造师 · 真题练习</title>
+<title>刷题</title>
 <style>
   :root{
     --bg:#f5f7fa; --surface:#ffffff; --surface-2:#f0f3f8;
@@ -170,6 +170,30 @@
     opacity:0;transition:.25s;pointer-events:none;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.2)}
   .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
 
+
+  /* === 界面紧凑化优化 === */
+  header.top{margin-bottom:10px;gap:6px}
+  .brand .subsubj{margin-top:0}
+  .notice{margin-bottom:10px;padding:9px 12px}
+  .subjects{gap:7px;margin-bottom:10px}
+  .subject{padding:7px 8px}
+  .subject .s-name{font-size:12px}
+  .subject .s-desc{display:none}
+  .subject .s-count{font-size:10px;margin-top:3px}
+  .tabs{margin-bottom:10px;padding:3px}
+  .tabs button{padding:7px;font-size:13px}
+  .stats{margin-bottom:8px}
+  .stat{padding:5px 3px}
+  .stat .n{font-size:14px}
+  .toolbar{margin-bottom:10px;gap:8px}
+  .toolbar select,.toolbar input{padding:7px 10px;font-size:13px}
+  .card{padding:14px;margin-bottom:10px}
+  .qtext{font-size:15px;margin-bottom:12px}
+  .options{gap:7px;margin-bottom:12px}
+  .opt{padding:9px 12px}
+  .note-box{margin-bottom:10px}
+  .actions .btn{padding:8px 14px}
+  @media(max-width:560px){.wrap{padding:10px 10px 36px}}
   @media(max-width:700px){.subjects{grid-template-columns:repeat(2,1fr)}}
   @media(max-width:560px){.wrap{padding:16px 12px 40px}}
 </style>
@@ -180,7 +204,6 @@
   <header class="top">
     <div class="brand">
       <div>
-        <h1>一级建造师 · 真题练习</h1>
         <div class="subsubj" id="headerSubjects">
           <button data-s="建设工程法规及相关知识" class="active">法规</button>
           <button data-s="建设工程项目管理">管理</button>
@@ -326,9 +349,11 @@
   const LS_S = 'jzs1_subject_v1';
   const LS_N = 'jzs1_notes_v1';
   const LS_F = 'jzs1_feedback_v1';
+  const LS_C = 'jzs1_cursor_v1';
   const _ls = (k) => bankMode==='xiti' ? k+'_xiti' : k;
 
   let questions = [], progress = {}, notes = {}, feedbacks = {}, queue = [], cursor = 0, answered = false;
+  let cursorContext = '', cursorKey = '';
   let bankMode = 'real';   // 'real' 真题 / 'xiti' 习题集
   let noteOpen = false, noteCurrentId = null;
   let activeSubject = SUBJECTS[0].name;
@@ -428,6 +453,7 @@
     try{ localStorage.setItem(_ls(LS_S), activeSubject); }catch(e){}
     try{ localStorage.setItem(_ls(LS_N), JSON.stringify(notes)); }catch(e){}
     try{ localStorage.setItem(_ls(LS_F), JSON.stringify(feedbacks)); }catch(e){}
+    try{ localStorage.setItem(_ls(LS_C), cursorContext+'/'+cursorKey+'/'+cursor); }catch(e){}
   }
   function load(){
     try{
@@ -446,6 +472,8 @@
       if(!questions.length) questions = normalize(currentBank());
       // 缓存科目无效或与题库无交集则回退到默认科目（法规），避免进入空队列
       if(!questions.some(x=>x.subject===activeSubject)) activeSubject=SUBJECTS[0].name;
+      const cs = localStorage.getItem(_ls(LS_C));
+      if(cs){ const parts=cs.split('/'); cursorContext=parts[0]||''; cursorKey=parts[1]||''; cursor=Math.max(0,parseInt(parts[2],10)||0); }
     }catch(e){ questions = normalize(currentBank()); activeSubject=SUBJECTS[0].name; }
   }
 
@@ -506,7 +534,12 @@
       return p && p.correct===false;
     });
     if(mode==='random') idxs.sort(()=>Math.random()-0.5);
-    queue = idxs; cursor = 0; answered = false;
+    queue = idxs;
+    const ctx = bankMode+'/'+activeSubject+'/'+mode+'/'+year;
+    if(cursorContext===ctx && cursorKey===String(queue.length) && cursor<queue.length){
+      // 同一筛选条件：恢复上次位置
+    } else { cursor = 0; cursorContext = ctx; cursorKey = String(queue.length); }
+    answered = false;
   }
 
   function renderStats(){
@@ -636,8 +669,8 @@
     answered = true; save(); renderQuestion();
   }
 
-  function next(){ cursor = cursor<queue.length-1 ? cursor+1 : 0; answered=false; renderQuestion(); }
-  function prev(){ if(cursor>0) cursor--; answered=false; renderQuestion(); }
+  function next(){ cursor = cursor<queue.length-1 ? cursor+1 : 0; answered=false; save(); renderQuestion(); }
+  function prev(){ if(cursor>0) cursor--; answered=false; save(); renderQuestion(); }
 
   // Android 物理返回键：题库/导入 panel 打开时先关闭；练习页则退回上一题；否则交系统退出
   function onAndroidBack(){
@@ -665,7 +698,7 @@
     document.querySelectorAll('.qitem').forEach(el=>el.addEventListener('click',()=>{
       const qi=+el.dataset.idx; switchTab('practice');
       const pos=queue.indexOf(qi);
-      if(pos>=0){ cursor=pos; answered=false; renderQuestion(); }
+      if(pos>=0){ cursor=pos; answered=false; save(); renderQuestion(); }
       else { toast('该题不在当前筛选范围'); }
     }));
   }
