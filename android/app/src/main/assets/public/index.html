@@ -360,7 +360,7 @@
   const _ls = (k) => bankMode==='xiti' ? k+'_xiti' : k;
 
   let questions = [], progress = {}, notes = {}, feedbacks = {}, queue = [], cursor = 0, answered = false;
-  let cursorContext = '', cursorKey = '';
+  let cursorContext = '', cursorKey = '', cursorMap = {};
   let bankMode = 'real';   // 'real' 真题 / 'xiti' 习题集
   let noteOpen = false, noteCurrentId = null;
   let activeSubject = SUBJECTS[0].name;
@@ -460,7 +460,7 @@
     try{ localStorage.setItem(_ls(LS_S), activeSubject); }catch(e){}
     try{ localStorage.setItem(_ls(LS_N), JSON.stringify(notes)); }catch(e){}
     try{ localStorage.setItem(_ls(LS_F), JSON.stringify(feedbacks)); }catch(e){}
-    try{ localStorage.setItem(_ls(LS_C), cursorContext+'/'+cursorKey+'/'+cursor); }catch(e){}
+    try{ if(cursorContext) cursorMap[cursorContext]={len:cursorKey,cursor:cursor}; localStorage.setItem(_ls(LS_C), JSON.stringify(cursorMap)); }catch(e){}
   }
   function load(){
     try{
@@ -480,7 +480,8 @@
       // 缓存科目无效或与题库无交集则回退到默认科目（法规），避免进入空队列
       if(!questions.some(x=>x.subject===activeSubject)) activeSubject=SUBJECTS[0].name;
       const cs = localStorage.getItem(_ls(LS_C));
-      if(cs){ const parts=cs.split('/'); cursorContext=parts[0]||''; cursorKey=parts[1]||''; cursor=Math.max(0,parseInt(parts[2],10)||0); }
+      if(cs){ try{ const cm=JSON.parse(cs); if(cm && typeof cm==='object' && !Array.isArray(cm)) cursorMap=cm; }
+        catch(e){ const i=cs.lastIndexOf('/'), j=cs.lastIndexOf('/',i-1); if(i>0 && j>=0){ cursorMap[cs.slice(0,j)]={len:cs.slice(j+1,i),cursor:Math.max(0,parseInt(cs.slice(i+1),10)||0)}; } } }
     }catch(e){ questions = normalize(currentBank()); activeSubject=SUBJECTS[0].name; }
   }
 
@@ -543,9 +544,11 @@
     if(mode==='random') idxs.sort(()=>Math.random()-0.5);
     queue = idxs;
     const ctx = bankMode+'/'+activeSubject+'/'+mode+'/'+year;
-    if(cursorContext===ctx && cursorKey===String(queue.length) && cursor<queue.length){
-      // 同一筛选条件：恢复上次位置
-    } else { cursor = 0; cursorContext = ctx; cursorKey = String(queue.length); }
+    if(cursorContext) cursorMap[cursorContext]={len:cursorKey,cursor:cursor};
+    const rec = cursorMap[ctx];
+    if(rec && String(rec.len)===String(queue.length) && rec.cursor<queue.length){ cursor = rec.cursor; }
+    else { cursor = 0; }
+    cursorContext = ctx; cursorKey = String(queue.length);
     answered = false;
   }
 
