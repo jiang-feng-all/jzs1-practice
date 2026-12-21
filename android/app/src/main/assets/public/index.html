@@ -194,7 +194,7 @@
   .note-box{margin-bottom:10px}
   .actions .btn{padding:8px 14px}
   /* === 题目字体缩小 + 答题提示紧凑化 === */
-  .qtext{font-size:14px;line-height:1.6}
+  .qtext{font-size:13px;line-height:1.5}
   .analysis{padding:10px 12px;margin-bottom:10px;font-size:13px}
   .analysis .title{margin-bottom:3px}
   .analysis .ansline{margin-top:3px}
@@ -206,6 +206,8 @@
   .analysis .ansline .r{font-weight:700}
   .analysis .ansline .sep{opacity:.45}
   .analysis .ansline .k{color:var(--brand)}
+  .qmeta{margin-bottom:8px}
+  .qmeta .qnum{background:var(--brand-soft);color:var(--brand);font-weight:700}
   @media(max-width:560px){.wrap{padding:10px 10px 36px}}
   @media(max-width:700px){.subjects{grid-template-columns:repeat(2,1fr)}}
   @media(max-width:560px){.wrap{padding:16px 12px 40px}}
@@ -491,6 +493,15 @@
     }catch(e){ questions = normalize(currentBank()); activeSubject=SUBJECTS[0].name; }
   }
 
+  function shortChapter(ch){
+    let s = String(ch||'').replace(/（20\d+）|\(20\d+\)/g,'').trim();
+    const m = s.match(/^第\s*(\d+)\s*章\s*(.*)$/);
+    if(!m) return s;
+    const no = m[1];
+    let name = m[2].trim();
+    name = name.replace(/^建设工程/,'').replace(/^市政公用工程/,'').replace(/^工程/,'');
+    return no + ' ' + name;
+  }
   function isMulti(q){ return Array.isArray(q.answer); }
 
   function applyNoteOpen(){
@@ -599,14 +610,7 @@
     $('fbBody').classList.remove('open');
     applyNoteOpen(); updateNoteStatus(noteText);
 
-    $('qMeta').innerHTML =
-      `<span class="tag">${esc(shortName(q.subject))}</span>`+
-      (q.chapter?`<span class="tag chapter-tag">${esc(q.chapter.replace(/（20\d+）|\(20\d+\)/g,'').replace(/^第(\d+)章\s*/,'$1章 '))}</span>`:'')+
-      `<span class="tag${isNewYear(q.year)?' year-new':''}">${esc(q.year)}</span>`+
-      `<span class="tag">${esc(q.type)}</span>`+
-      (q.page?`<span class="tag">教材2026版 P${Number(q.page)}</span>`:'')+
-      (q.demo?'<span class="tag demo">示例</span>':'')+
-      `<span class="tag">第 ${cursor+1} / ${queue.length} 题</span>`;
+    $('qMeta').innerHTML = `<span class="tag qnum">第 ${cursor+1} / ${queue.length} 题</span>`;
     $('qText').innerHTML = fmt((cursor+1)+'. '+annotateYear(q.question, q.year));
 
     if(q.essay){
@@ -652,7 +656,7 @@
       if(answered){
         a.classList.add('show', p.correct?'ok':'err');
         const ansTxt = isMulti(q) ? q.answer.map(i=>String.fromCharCode(65+i)).join('') : String.fromCharCode(65+q.answer);
-        const kPoint = q.chapter ? String(q.chapter).replace(/（20\d+）|\(20\d+\)/g,'').trim() : '';
+        const kPoint = q.chapter ? shortChapter(q.chapter) : '';
         a.innerHTML = `<div class="ansline">`+
           `<b class="r">${p.correct?'✓ 正确':'✗ 错误'}</b>`+
           `<span class="sep">·</span><span>答案 ${ansTxt}</span>`+
